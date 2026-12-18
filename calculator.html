@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131d">
+  <title>Orbit — Calculator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10131d;
+      --panel: #191d2a;
+      --screen: #131724;
+      --text: #f5f6fb;
+      --muted: #9299ad;
+      --line: rgba(255,255,255,.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+      color: var(--text);
+      background: radial-gradient(ellipse at 50% 15%, #24223a 0%, #171a28 35%, var(--bg) 78%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .layout { width: min(100%, 402px); }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin: 0 0 18px;
+      color: #c9c2ff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+    .brand-mark {
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      color: #171425;
+      background: linear-gradient(135deg, #d8d0ff, #8f7cff);
+      box-shadow: 0 0 24px #9f8cff55;
+      font-size: 14px;
+      letter-spacing: 0;
+    }
+    .calculator {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: linear-gradient(155deg, rgba(255,255,255,.055), transparent 28%), var(--panel);
+      box-shadow: 0 28px 80px #0008, inset 0 1px rgba(255,255,255,.06);
+    }
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px 14px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      letter-spacing: .04em;
+      text-transform: none;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #8fe0b3;
+      box-shadow: 0 0 9px #8fe0b377;
+    }
+    .display {
+      min-height: 142px;
+      padding: 18px 16px 17px;
+      border: 1px solid rgba(255,255,255,.045);
+      border-radius: 19px;
+      background: var(--screen);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      overflow: hidden;
+    }
+    .expression {
+      width: 100%;
+      min-height: 21px;
+      color: var(--muted);
+      text-align: right;
+      font-size: 14px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .current {
+      width: 100%;
+      margin-top: 7px;
+      text-align: right;
+      font-size: clamp(38px, 12vw, 54px);
+      font-weight: 500;
+      letter-spacing: -.055em;
+      line-height: 1.1;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: clip;
+      font-variant-numeric: tabular-nums;
+    }
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button {
+      appearance: none;
+      min-width: 0;
+      height: 62px;
+      border: 1px solid rgba(255,255,255,.045);
+      border-radius: 17px;
+      background: #242838;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      transition: transform .12s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:hover { background: #30364a; border-color: rgba(255,255,255,.11); }
+    button:active { transform: scale(.96); }
+    button:focus-visible { outline: 3px solid #c7bdff; outline-offset: 3px; z-index: 1; }
+    button.utility { color: #c5bddf; background: #292638; font-size: 16px; }
+    button.operator { color: #c1b8ff; background: #29263c; font-size: 23px; }
+    button.equals {
+      color: #161326;
+      border: 0;
+      background: linear-gradient(145deg, #c5baff, #927aff);
+      box-shadow: 0 8px 22px #8e77ef35;
+      font-size: 25px;
+      font-weight: 650;
+    }
+    button.equals:hover { background: linear-gradient(145deg, #d3cbff, #a18dff); }
+    .key-hint {
+      margin: 16px 2px 0;
+      color: #777e91;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: .015em;
+    }
+    .key-hint kbd {
+      padding: 2px 5px;
+      border: 1px solid #34394b;
+      border-radius: 5px;
+      background: #202432;
+      color: #b3b8c8;
+      font: inherit;
+    }
+    @media (max-width: 380px) {
+      body { padding: 18px 12px; }
+      .calculator { padding: 16px; border-radius: 24px; }
+      .keys { gap: 8px; }
+      button { height: 58px; border-radius: 15px; }
+      .display { min-height: 128px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <div class="brand" aria-label="Orbit Calculator">
+      <span class="brand-mark" aria-hidden="true">✳</span> Orbit
+    </div>
+    <section class="calculator" aria-label="Calculator">
+      <div class="topline">
+        <span>Standard</span>
+        <span class="status"><span class="dot" aria-hidden="true"></span> Ready</span>
+      </div>
+      <div class="display" role="group" aria-label="Calculator display" aria-live="polite" aria-atomic="true">
+        <div class="expression" id="expression" aria-label="Previous expression"></div>
+        <div class="current" id="display" aria-label="Current input">0</div>
+      </div>
+      <div class="keys" aria-label="Calculator keys">
+        <button class="utility" data-action="clear" aria-label="Clear all (Escape)">AC</button>
+        <button class="utility" data-action="sign" aria-label="Change sign">+/−</button>
+        <button class="utility" data-action="percent" aria-label="Percent">%</button>
+        <button class="operator" data-operator="÷" aria-label="Divide">÷</button>
+        <button data-digit="7" aria-label="7">7</button>
+        <button data-digit="8" aria-label="8">8</button>
+        <button data-digit="9" aria-label="9">9</button>
+        <button class="operator" data-operator="×" aria-label="Multiply">×</button>
+        <button data-digit="4" aria-label="4">4</button>
+        <button data-digit="5" aria-label="5">5</button>
+        <button data-digit="6" aria-label="6">6</button>
+        <button class="operator" data-operator="−" aria-label="Subtract">−</button>
+        <button data-digit="1" aria-label="1">1</button>
+        <button data-digit="2" aria-label="2">2</button>
+        <button data-digit="3" aria-label="3">3</button>
+        <button class="operator" data-operator="+" aria-label="Add">+</button>
+        <button class="utility" data-action="backspace" aria-label="Backspace">⌫</button>
+        <button data-digit="0" aria-label="0">0</button>
+        <button data-action="decimal" aria-label="Decimal point">.</button>
+        <button class="equals" data-action="equals" aria-label="Equals">=</button>
+      </div>
+      <p class="key-hint"><kbd>Enter</kbd> calculate <span aria-hidden="true">·</span> <kbd>Esc</kbd> clear</p>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const display = document.getElementById('display');
+      const expression = document.getElementById('expression');
+      let current = '0';
+      let stored = null;
+      let operator = null;
+      let waitingForOperand = false;
+      let justCalculated = false;
+
+      const symbols = { '+': '+', '−': '−', '×': '×', '÷': '÷' };
+
+      function render() {
+        display.textContent = current;
+        display.title = current;
+      }
+
+      function cleanNumber(value) {
+        if (!Number.isFinite(value)) return null;
+        const rounded = Number.parseFloat(value.toPrecision(12));
+        return Object.is(rounded, -0) ? 0 : rounded;
+      }
+
+      function format(value) {
+        const number = cleanNumber(value);
+        return number === null ? 'Error' : String(number);
+      }
+
+      function enterDigit(digit) {
+        if (current === 'Error' || waitingForOperand || justCalculated) {
+          current = digit;
+          waitingForOperand = false;
+          justCalculated = false;
+        } else if (current === '0') {
+          current = digit;
+        } else if (current.replace('-', '').replace('.', '').length < 14) {
+          current += digit;
+        }
+        render();
+      }
+
+      function decimal() {
+        if (current === 'Error' || waitingForOperand || justCalculated) {
+          current = '0.';
+          waitingForOperand = false;
+          justCalculated = false;
+        } else if (!current.includes('.')) {
+          current += '.';
+        }
+        render();
+      }
+
+      function calculate(a, op, b) {
+        switch (op) {
+          case '+': return a + b;
+          case '−': return a - b;
+          case '×': return a * b;
+          case '÷': return b === 0 ? null : a / b;
+          default: return b;
+        }
+      }
+
+      function chooseOperator(nextOperator) {
+        if (current === 'Error') return;
+        const input = Number(current);
+
+        if (operator && !waitingForOperand) {
+          const result = calculate(stored, operator, input);
+          if (result === null || !Number.isFinite(result)) return showError();
+          current = format(result);
+          stored = Number(current);
+        } else if (stored === null || justCalculated) {
+          stored = input;
+        }
+
+        operator = nextOperator;
+        waitingForOperand = true;
+        justCalculated = false;
+        expression.textContent = `${format(stored)} ${symbols[operator]}`;
+        render();
+      }
+
+      function equals() {
+        if (!operator || stored === null || current === 'Error') return;
+        const left = stored;
+        const right = waitingForOperand ? stored : Number(current);
+        const op = operator;
+        const result = calculate(left, op, right);
+
+        if (result === null || !Number.isFinite(result)) {
+          return showError(`${format(left)} ${symbols[op]} ${format(right)}`);
+        }
+
+        expression.textContent = `${format(left)} ${symbols[op]} ${format(right)} =`;
+        current = format(result);
+        stored = null;
+        operator = null;
+        waitingForOperand = false;
+        justCalculated = true;
+        render();
+      }
+
+      function showError(previous = 'Cannot divide by zero') {
+        expression.textContent = previous;
+        current = 'Error';
+        stored = null;
+        operator = null;
+        waitingForOperand = true;
+        justCalculated = false;
+        render();
+      }
+
+      function clear() {
+        current = '0';
+        stored = null;
+        operator = null;
+        waitingForOperand = false;
+        justCalculated = false;
+        expression.textContent = '';
+        render();
+      }
+
+      function changeSign() {
+        if (current === 'Error' || Number(current) === 0) return;
+        current = current.startsWith('-') ? current.slice(1) : `-${current}`;
+        justCalculated = false;
+        render();
+      }
+
+      function percent() {
+        if (current === 'Error') return;
+        current = format(Number(current) / 100);
+        waitingForOperand = false;
+        justCalculated = false;
+        render();
+      }
+
+      function backspace() {
+        if (current === 'Error' || waitingForOperand || justCalculated) {
+          clear();
+          return;
+        }
+        current = current.length <= 1 || (current.length === 2 && current.startsWith('-'))
+          ? '0'
+          : current.slice(0, -1);
+        render();
+      }
+
+      document.querySelector('.keys').addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+
+        if (button.dataset.digit !== undefined) {
+          enterDigit(button.dataset.digit);
+        } else if (button.dataset.operator) {
+          chooseOperator(button.dataset.operator);
+        } else {
+          switch (button.dataset.action) {
+            case 'clear': clear(); break;
+            case 'sign': changeSign(); break;
+            case 'percent': percent(); break;
+            case 'decimal': decimal(); break;
+            case 'backspace': backspace(); break;
+            case 'equals': equals(); break;
+          }
+        }
+      });
+
+      document.addEventListener('keydown', event => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+        if (/^[0-9]$/.test(event.key)) {
+          event.preventDefault();
+          enterDigit(event.key);
+        } else if (event.key === '.') {
+          event.preventDefault();
+          decimal();
+        } else if (event.key === '+') {
+          event.preventDefault();
+          chooseOperator('+');
+        } else if (event.key === '-') {
+          event.preventDefault();
+          chooseOperator('−');
+        } else if (event.key === '*') {
+          event.preventDefault();
+          chooseOperator('×');
+        } else if (event.key === '/') {
+          event.preventDefault();
+          chooseOperator('÷');
+        } else if (event.key === 'Enter' || event.key === '=') {
+          event.preventDefault();
+          equals();
+        } else if (event.key === 'Backspace') {
+          event.preventDefault();
+          backspace();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          clear();
+        } else if (event.key === '%') {
+          event.preventDefault();
+          percent();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
